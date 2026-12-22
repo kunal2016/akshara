@@ -54,3 +54,73 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   return false;
 });
+
+// ---------- Daily reminder: a nudge at your chosen time, quiet if you've already practised ----------
+const ALARM = 'akshara-daily';
+
+function nextOccurrence(hhmm) {
+  const [h, m] = (hhmm || '20:00').split(':').map(Number);
+  const t = new Date();
+  t.setHours(h, m, 0, 0);
+  if (t.getTime() <= Date.now() + 1000) t.setDate(t.getDate() + 1);
+  return t.getTime();
+}
+
+async function scheduleReminder() {
+  const s = await self.Store.settings();
+  await chrome.alarms.clear(ALARM);
+  if (s.reminder) chrome.alarms.create(ALARM, { when: nextOccurrence(s.reminderTime), periodInMinutes: 24 * 60 });
+}
+
+async function refreshBadge() {
+  const done = await self.Store.practicedToday();
+  const s = await self.Store.settings();
+  // A small dot on the toolbar icon until today's practice is done (only after the reminder time).
+  const [h, m] = (s.reminderTime || '20:00').split(':').map(Number);
+  const todayAt = new Date();
+  todayAt.setHours(h, m, 0, 0);
+  const due = s.reminder && !done && Date.now() >= todayAt.getTime();
+  chrome.action.setBadgeBackgroundColor({ color: '#e0245e' });
+  chrome.action.setBadgeText({ text: due ? '•' : '' });
+}
+
+function openDailySession() {
+  chrome.tabs.create({ url: chrome.runtime.getURL('sidepanel/index.html?session=daily') });
+}
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== ALARM) return;
+  if (await self.Store.practicedToday()) return; // already did today's practice: stay quiet
+  const st = await self.Store.streak();
+  const p = await self.Store.masteryProgress();
+  chrome.notifications.create('akshara-daily', {
+    type: 'basic',
+    iconUrl: 'icons/icon128.png',
+    title: st.count > 0 ? `🔥 Keep your ${st.count}-day streak` : 'ಅ  5 minutes of Kannada?',
+    message: `Today's 5 minutes: 3 new glyphs + a quick review. You can read ${p.mastered} of ${p.total} glyphs so far.`,
+    buttons: [{ title: 'Start now' }, { title: 'Later' }],
+    priority: 1,
+  });
+  refreshBadge();
+});
+
+chrome.notifications.onClicked.addListener((id) => {
+  if (id === 'akshara-daily') { chrome.notifications.clear(id); openDailySession(); }
+});
+chrome.notifications.onButtonClicked.addListener((id, button) => {
+  if (id !== 'akshara-daily') return;
+  chrome.notifications.clear(id);
+  if (button === 0) openDailySession();
+});
+
+chrome.runtime.onStartup.addListener(() => { scheduleReminder(); refreshBadge(); });
+chrome.runtime.onInstalled.addListener(() => { scheduleReminder(); refreshBadge(); });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes.settings) {
+    const a = changes.settings.oldValue || {};
+    const b = changes.settings.newValue || {};
+    if (a.reminder !== b.reminder || a.reminderTime !== b.reminderTime) scheduleReminder();
+  }
+  if (changes.streak || changes.settings || changes.dailyDone) refreshBadge();
+});

@@ -343,6 +343,117 @@
   $('#reviewBtn').addEventListener('click', () => startQuiz('review'));
   $('#drillBtn').addEventListener('click', () => startQuiz('drill'));
 
+  // ======================= TODAY'S 5 MINUTES =======================
+  const NEW_PER_DAY = 3;
+  const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const glyphLabel = (g) => (K.SIGNS.includes(g) ? `◌${g}` : g);
+  const glyphEasy = (g) => (K.SIGNS.includes(g) ? K.signInfo(g).easy : K.transliterate(g));
+
+  async function etaText() {
+    const m = await S.mastery();
+    const notMet = K.CURRICULUM.filter((g) => !S.isMet(m, g)).length;
+    const days = Math.ceil(notMet / NEW_PER_DAY);
+    return notMet === 0 ? "You've met every glyph — now it's all about reading real words."
+      : `At ${NEW_PER_DAY} new glyphs a day, you'll have met all ${K.CURRICULUM.length} in about ${days} day${days === 1 ? '' : 's'}.`;
+  }
+
+  async function renderDaily() {
+    const box = $('#daily');
+    const done = await S.practicedToday();
+    const st = await S.streak();
+    const next = await S.nextNewGlyphs(NEW_PER_DAY);
+    const eta = await etaText();
+    box.innerHTML = done
+      ? `<div class="glass daily done rise"><div class="dl-top"><div><div class="label">Today's 5 minutes</div>
+          <div class="dl-title">✓ Done for today${st.count ? ` · 🔥 ${st.count}` : ''}</div></div>
+          <button class="btn ghost small" id="dailyBtn">Another round</button></div>
+          <div class="muted small">${esc(eta)}</div></div>`
+      : `<div class="glass daily rise"><div class="dl-top"><div><div class="label">Today's 5 minutes</div>
+          <div class="dl-title">${next.length ? `New today: <span class="kn dl-new">${next.map((g) => esc(glyphLabel(g))).join(' ')}</span>` : 'Review + reading practice'}</div></div>
+          <button class="btn" id="dailyBtn">▶ Start</button></div>
+          <div class="muted small">${esc(eta)}</div></div>`;
+    $('#dailyBtn').onclick = () => startDaily();
+  }
+
+  let timer = null;
+  async function startDaily() {
+    showTab('cards');
+    const m = await S.mastery();
+    const newGlyphs = await S.nextNewGlyphs(NEW_PER_DAY);
+    const items = [];
+    // 1) Meet each new glyph, then read it straight away.
+    for (const g of newGlyphs) {
+      items.push({ intro: true, glyph: g });
+      const ex = K.examplesFor(g);
+      const front = K.SIGNS.includes(g) ? ex[Math.floor(Math.random() * ex.length)] : g;
+      items.push({ front, easy: K.transliterate(front) });
+    }
+    // 2) Use them: a form of each new consonant with a vowel sign.
+    for (const g of newGlyphs.filter((x) => K.CONSONANTS[x])) {
+      const f = shuffle(K.examplesFor(g))[0];
+      items.push({ front: f, easy: K.transliterate(f) });
+    }
+    // 3) Spaced review: due cards, topped up with glyphs you've met but not mastered.
+    const due = shuffle(await S.dueCards()).slice(0, 6).map((c) => ({ id: c.id, front: c.front, easy: c.easy || K.transliterate(c.front), meaning: c.meaning }));
+    items.push(...due);
+    if (due.length < 4) {
+      const learning = shuffle(K.CURRICULUM.filter((g) => S.isMet(m, g) && S.level(m, g) < 5 && !newGlyphs.includes(g)));
+      for (const g of learning.slice(0, 4 - due.length)) {
+        const front = K.SIGNS.includes(g) ? shuffle(K.examplesFor(g))[0] : g;
+        items.push({ front, easy: K.transliterate(front) });
+      }
+    }
+    // Top up to at least 8 questions with new consonants wearing other vowel signs.
+    const metCons = K.CURRICULUM.filter((g) => K.CONSONANTS[g] && (S.isMet(m, g) || newGlyphs.includes(g)));
+    const signs = ['ಾ', 'ಿ', 'ು', 'ೆ', 'ೊ', 'ೀ', 'ೂ'];
+    for (let guard = 0; items.filter((x) => !x.intro).length < 7 && metCons.length && guard < 20; guard++) {
+      const f = metCons[Math.floor(Math.random() * metCons.length)] + signs[Math.floor(Math.random() * signs.length)];
+      if (!items.some((x) => x.front === f)) items.push({ front: f, easy: K.transliterate(f) });
+    }
+    // 4) Read a real phrase, choosing the one whose glyphs you know best.
+    const met = new Set([...K.CURRICULUM.filter((g) => S.isMet(m, g)), ...newGlyphs]);
+    const phrase = window.PHRASES
+      .map((p) => ({ p, score: K.glyphKeys(p.kn).filter((g) => met.has(g)).length / K.glyphKeys(p.kn).length }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)[Math.floor(Math.random() * 3)].p;
+    items.push({ front: phrase.kn, easy: K.transliterate(phrase.kn), meaning: phrase.en, reading: true });
+
+    await S.markIntroduced(newGlyphs);
+    const deck = await S.cards();
+    const pool = [...new Set(deck.map((c) => c.easy || K.transliterate(c.front))
+      .concat(K.starterDeck().map((x) => x.easy))
+      .concat(K.ALPHABET.vargeeya.flat().flatMap((c) => K.kagunita(c).map((f) => f.easy)))
+      .concat(window.PHRASES.map((p) => K.transliterate(p.kn))))];
+    quiz = { kind: 'daily', items, i: 0, right: 0, asked: 0, pool, start: Date.now() };
+    clearInterval(timer);
+    timer = setInterval(() => {
+      const t = $('#timer');
+      if (!t || !quiz || quiz.kind !== 'daily') { clearInterval(timer); return; }
+      const left = 5 * 60 * 1000 - (Date.now() - quiz.start);
+      t.textContent = left > 0 ? `${fmt(left)} left` : `+${fmt(-left)} bonus`;
+      t.classList.toggle('over', left <= 0);
+    }, 500);
+    renderQuestion();
+    $('#quiz').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderIntro(q) {
+    const g = q.glyph;
+    const sign = K.SIGNS.includes(g) ? K.signInfo(g) : null;
+    const pct = Math.round((quiz.i / quiz.items.length) * 100);
+    const ex = K.examplesFor(g);
+    $('#quiz').innerHTML = `
+      <div class="glass quiz intro rise">
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        <div class="qhead"><span class="label">New glyph</span><span class="timer" id="timer"></span></div>
+        <div class="q">${esc(glyphLabel(g))}</div>
+        <div class="intro-easy grad-text">${esc(glyphEasy(g))}</div>
+        <div class="muted">${esc(sign ? sign.name : K.soundOf(g))}</div>
+        ${ex.length ? `<div class="intro-ex">${ex.map((f) => `<span><b class="kn">${esc(f)}</b> ${esc(K.transliterate(f))}</span>`).join('')}</div>` : ''}
+        <div style="margin-top:14px"><button class="btn" id="gotIt">Got it →</button></div>
+      </div>`;
+  }
+
   function distractors(correct, pool) {
     // Prefer options of a similar length so the answer isn't obvious.
     const near = shuffle(pool.filter((p) => p !== correct && Math.abs(p.length - correct.length) <= 2));
@@ -352,14 +463,15 @@
 
   function renderQuestion() {
     const q = quiz.items[quiz.i];
+    if (q.intro) return renderIntro(q);
     const options = shuffle([q.easy, ...distractors(q.easy, quiz.pool)]);
     const pct = Math.round((quiz.i / quiz.items.length) * 100);
     $('#quiz').innerHTML = `
       <div class="glass quiz rise">
         <div class="progress"><i style="width:${pct}%"></i></div>
-        <div class="label">${quiz.kind === 'review' ? 'Review' : 'Alphabet drill'} · ${quiz.i + 1} / ${quiz.items.length}</div>
+        <div class="qhead"><span class="label">${quiz.kind === 'review' ? 'Review' : quiz.kind === 'daily' ? "Today's 5 minutes" : 'Alphabet drill'} · ${quiz.i + 1} / ${quiz.items.length}</span>${quiz.kind === 'daily' ? '<span class="timer" id="timer"></span>' : ''}</div>
         <div class="q ${[...q.front].length > 4 ? 'long' : ''}">${esc(q.front)}</div>
-        <div class="prompt">How do you read this?</div>
+        <div class="prompt">${q.reading ? 'Read a real phrase — how does it sound?' : 'How do you read this?'}</div>
         <div class="options">${options.map((o) => `<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
         <div class="feedback" id="fb"></div>
       </div>`;
@@ -382,10 +494,27 @@
       $('#nextQ').focus();
       return;
     }
-    if (e.target.id === 'nextQ') {
+    if (e.target.id === 'gotIt' || e.target.id === 'nextQ') {
       quiz.i++;
       if (quiz.i < quiz.items.length) renderQuestion();
-      else {
+      else if (quiz.kind === 'daily') {
+        clearInterval(timer);
+        const asked = quiz.items.filter((x) => !x.intro).length;
+        await S.markDailyDone();
+        await S.addXp(5);
+        const p = await S.masteryProgress();
+        const st = await S.streak();
+        const set = await S.settings();
+        $('#quiz').innerHTML = `<div class="glass quiz rise">
+          <div class="label">Today's 5 minutes · done in ${fmt(Date.now() - quiz.start)}</div>
+          <div class="done-big grad-text">🔥 ${st.count}</div>
+          <div class="muted">${quiz.right} of ${asked} right · ${p.mastered}/${p.total} glyphs mastered</div>
+          <p class="muted small" style="margin:10px 0 0">${esc(await etaText())}</p>
+          <p class="dim small" style="margin:6px 0 0">${set.reminder ? `See you tomorrow — reminder at ${esc(set.reminderTime)}.` : 'See you tomorrow!'}</p>
+          <div class="row" style="justify-content:center"><button class="btn ghost small" id="again">Extra drill</button></div></div>`;
+        quiz.kind = 'drill';
+        renderCards(); renderDaily(); refreshHeader();
+      } else {
         const score = Math.round((quiz.right / quiz.items.length) * 100);
         $('#quiz').innerHTML = `<div class="glass quiz rise">
           <div class="label">Session complete</div>
@@ -491,8 +620,12 @@
     $('#overlay').checked = s.overlay;
     $('#englishBubble').checked = s.englishBubble;
     $('#guessFirst').checked = s.guessFirst;
+    $('#reminder').checked = s.reminder;
+    $('#reminderTime').value = s.reminderTime;
   }
   $('#guessFirst').onchange = (e) => S.saveSettings({ guessFirst: e.target.checked });
+  $('#reminder').onchange = (e) => { S.saveSettings({ reminder: e.target.checked }); toast(e.target.checked ? `Daily reminder on (${$('#reminderTime').value})` : 'Daily reminder off'); };
+  $('#reminderTime').onchange = (e) => { S.saveSettings({ reminderTime: e.target.value || '20:00' }); toast(`Reminder set for ${e.target.value}`); };
   $('#showKey').onclick = () => {
     const i = $('#apiKey');
     i.type = i.type === 'password' ? 'text' : 'password';
@@ -530,6 +663,7 @@
     if (p.mode === 'welcome') { $('#welcome').hidden = false; showTab('learn'); return; }
     if (p.mode === 'cards') { showTab('cards'); return; }
     if (p.mode === 'drill') { showTab('cards'); startQuiz('drill'); return; }
+    if (p.mode === 'daily') { startDaily(); return; }
     if (p.mode === 'speak') { $('#speakInput').value = p.text || ''; showTab('speak'); if (p.text) speak(p.text); return; }
     $('#learnInput').value = p.text || '';
     showTab('learn');
@@ -539,11 +673,14 @@
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'session' && changes.pending?.newValue) handlePending(changes.pending.newValue);
     if (area === 'local' && (changes.cards || changes.streak)) refreshHeader();
+    if (area === 'local' && (changes.dailyDone || changes.mastery)) renderDaily();
     if (area === 'local' && changes.mastery && $('[data-view="alphabet"]').classList.contains('active')) renderAlphabet();
   });
 
   // ---------- boot ----------
   renderPhrasebook();
+  renderDaily();
+  if (new URLSearchParams(location.search).get('session') === 'daily') startDaily();
   loadSettings();
   refreshHeader();
   requestAnimationFrame(moveInk);

@@ -37,7 +37,10 @@
   $('#wm').textContent = p.en;
   $('#wotd').onclick = () => openPanel({ mode: 'learn', text: p.kn });
 
-  $('#open').onclick = () => openPanel(null);
+  // The main button starts today's session until it's done, then just opens the panel.
+  const done = await S.practicedToday();
+  $('#open').textContent = done ? 'Open study panel' : "▶ Today's 5 minutes";
+  $('#open').onclick = () => openPanel(done ? null : { mode: 'daily' });
   $('#review').textContent = due ? `Review ${due} due` : 'Review cards';
   $('#review').onclick = () => openPanel({ mode: 'cards' });
   $('#drill').onclick = () => openPanel({ mode: 'drill' });

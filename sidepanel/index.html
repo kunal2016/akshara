@@ -30,6 +30,8 @@
   <main>
     <!-- LEARN -->
     <section data-view="learn" class="view active">
+      <div id="daily"></div>
+
       <div id="welcome" class="glass welcome rise" hidden>
         <div class="label">Welcome</div>
         <h2>Read Kannada, one glyph at a time.</h2>
@@ -121,6 +123,11 @@
 
       <div class="glass card">
         <div class="setting">
+          <div><b>Daily reminder</b><div class="muted small">A nudge for “Today's 5 minutes” — stays quiet if you've already practised.</div>
+            <input type="time" id="reminderTime" class="time" value="20:00" /></div>
+          <label class="toggle"><input type="checkbox" id="reminder" /><span></span></label>
+        </div>
+        <div class="setting">
           <div><b>Guess first</b><div class="muted small">When you select a word, try reading it yourself before Akshara reveals it.</div></div>
           <label class="toggle"><input type="checkbox" id="guessFirst" /><span></span></label>
         </div>
@@ -142,7 +149,7 @@
           <button class="btn ghost small danger" id="resetBtn">Reset everything</button>
         </div>
       </div>
-      <p class="dim small center">Akshara v1.0 · Built for EAG V4 · Marathi, Hindi &amp; Telugu next</p>
+      <p class="dim small center">Akshara v1.1 · Marathi, Hindi &amp; Telugu next</p>
     </section>
   </main>
 

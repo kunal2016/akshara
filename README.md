@@ -14,8 +14,6 @@ It's for two kinds of people:
 
 **The product rule: no crutches.** Every feature has to build skill, not dependence. That's why there is no full-page auto-translate.
 
-Built for **EAG V4 · Session 1 assignment** (Chrome extension + LLM API).
-
 ## Why not just use Google Lens?
 
 Lens is great at getting *this one thing* done. It reads the sign or translates the form for you, and tomorrow you need it again. Akshara aims to make you stop needing any tool.
@@ -32,7 +30,7 @@ The finish line is a skill ladder, **Recognise → Read → Speak → Type → W
 ## FAQ: the hard questions
 
 **"AI can already read and write Kannada. Why coach people at all?"**
-- *Checking must be independent* (EAG V4, Session 1). The author of a piece of work shouldn't be its only checker, and as AI writes more Kannada in your name (forms, messages, replies), **you** become the reviewer. You can't review what you can't read. Akshara makes you able to check the AI.
+- *Checking must be independent.* A basic rule of engineering review is that the author of a piece of work shouldn't be its only checker, and as AI writes more Kannada in your name (forms, messages, replies), **you** become the reviewer. You can't review what you can't read. Akshara makes you able to check the AI.
 - *Calculators didn't end maths class.* Number sense is how you catch a wrong answer, and script literacy does the same for AI translation.
 - *Language is about people, not just transactions.* Holding a phone up mid-conversation is slow and awkward. Being greeted back in Kannada is the real goal.
 - *Akshara is an AI tool, used as a coach.* Gemini handles judgment (meaning, natural speech), the offline engine handles accuracy, and every feature is designed to remove itself over time.
@@ -51,6 +49,7 @@ It does both. **Individuals are how people find it; companies are who pays.**
 | ಅ | **Glyph breakdown.** Select Kannada on any page and tap the bubble. Each akshara is split into consonant + ottakshara + vowel sign, e.g. ಸ್ಕಾ = ಸ + ಕ + ◌ಾ, with what each part does. | No, offline engine |
 | ✨ | **Explain with AI.** Gemini gives a natural translation, a word-by-word gloss, the meaning of each word and a usage tip. | Yes |
 | 🗣 | **Speak.** Type English and get everyday spoken Bengaluru Kannada, other ways to say it, and the reply you'll probably hear back. Selecting English on a page works too. | Yes |
+| ⏰ | **Today's 5 minutes + daily reminder.** A ready-made session with a timer: 3 new glyphs in a sensible order (common letters first), spaced review, then a real phrase to read. A reminder at your chosen time stays quiet if you've already practised, and it shows when you'll have met all 62 glyphs. | No |
 | 🎯 | **Guess first.** Select a word and Akshara asks *you* to read it before revealing anything. A good guess raises your mastery of every glyph in it. | No |
 | 👓 | **Fading reading glasses.** Hints above Kannada words on any site *fade as you learn*. Mastered syllables dim, and fully known words lose their hint (hover to peek). The web gets harder as you get better. | No |
 | 🗺 | **Glyph mastery map.** All 62 glyphs (vowels, vowel signs, consonants) colour-coded new → learning → mastered → fluent. "I already know this" lets native speakers skip ahead. | No |
@@ -65,6 +64,15 @@ It does both. **Individuals are how people find it; companies are who pays.**
 - **Manifest V3.** Service worker, side panel, a shadow-DOM bubble so page CSS can't break it, bundled fonts (Noto Sans Kannada + Inter).
 - **Privacy.** The key, cards and streak live in `chrome.storage.local`. Text goes to Google only when you press Explain or Say.
 
+## Dry run: day 1 in my own Chrome
+
+![Day 1 dry run: 51 XP, a 1-day streak, two saved cards already due, alphabet drill in progress](docs/dry-run-day1.png)
+
+This is a real first day of use, not a mock-up:
+- **51 XP in one day**, past the 50 XP daily goal, starting a 🔥 streak
+- **2 cards saved and already due**: spaced repetition brings new cards back the same day
+- **Alphabet drill in progress (7/10)**: reading ತ as *ta* from four choices
+
 ## Install (2 minutes)
 1. Unzip `akshara-extension.zip`.
 2. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked**, and pick the `akshara` folder.
@@ -75,16 +83,6 @@ It does both. **Individuals are how people find it; companies are who pays.**
 Shortcuts: **Alt+K** opens the study panel. You can also right-click a selection → *Break down with Akshara* or *Say in Kannada*.
 
 If the AI returns a "model not available" or "limit reached" error, switch the model in ⚙ Settings. Flash-Lite has the most free quota.
-
-## Demo video script (≈ 2½ minutes)
-1. **Hook (15 s):** "I live in Karnataka. Google Lens can read any sign *for* me, but a year later I still can't read it myself. Every tool is a crutch. So I built the opposite: **Akshara gives you less help as you get better.**"
-   - **Answer the objections early (30 s):** *(Lens)* "Why not just use Lens? Lens reads it *for* you, so tomorrow you need it again. And when it fills a form in Kannada, you can't even check that it spelled your name right. Akshara is built the other way: every feature gives you less help as you improve, until you don't need any tool at all." *(AI)* "And whoever generates something shouldn't be its only checker, as this course taught. If AI writes Kannada in my name, I need to be able to check it."
-2. **Guess first (25 s):** On a Kannada news page, select ಬೆಂಗಳೂರು. Akshara asks *me* to read it first. Type "bengaluru", get 🎯 Perfect, then see the syllable tiles.
-3. **Glyph breakdown (25 s):** Select a longer sentence and tap ಸ್ಕಾ to show ಸ + ಕ (ottakshara) + ◌ಾ. "This runs offline on my own Kannada engine, so it never hallucinates."
-4. **The signature moment: fading glasses (30 s):** Turn on Reading glasses. Words I've mastered have *no* hint, partly known words show only the syllables I'm still learning, and the rest are fully hinted. Then run one alphabet drill and come back: the hints have faded further. "The web gets harder as I get better."
-5. **Mastery map (15 s):** The alphabet tab shows 62 glyphs, colour-coded with my % mastered. "I already know this" lets native speakers skip ahead.
-6. **AI where it helps (20 s):** ✨ Explain gives the meaning plus the tip that people *say* ಇವತ್ತು but *write* ಇಂದು. Speak gives the auto fare question in everyday Bengaluru Kannada, and the reply I'll hear back.
-7. **Roadmap + close (20 s):** "Free for learners, with paid phrase packs and team dashboards for companies that relocate staff here. Next is the Type step: a spelling trainer and a mock Kannada form as the final exam. No full-page translate, on purpose. And the engine fits every Indian script: Marathi, Hindi and Telugu are next."
 
 ## Files
 ```
