@@ -1,0 +1,21 @@
+/* Akshara "reading glasses": transliteration shown above Kannada words on web pages. */
+ruby.akshara-ruby { ruby-position: over; ruby-align: center; }
+ruby.akshara-ruby > rt {
+  font: 600 0.52em/1.1 'AksharaInter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+  color: #e0245e !important;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  opacity: 0.92;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (prefers-color-scheme: dark) {
+  ruby.akshara-ruby > rt { color: #ffc93c !important; }
+}
+/* Fading hints: syllables you've mastered dim; fully known words lose the hint (hover to peek). */
+ruby.akshara-ruby > rt > .akshara-faded { opacity: 0.22; }
+span.akshara-known {
+  text-decoration: underline dotted rgba(224, 36, 94, 0.35);
+  text-underline-offset: 4px;
+  cursor: help;
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Akshara</title>
+  <link rel="stylesheet" href="../lib/theme.css" />
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="logo">ಅ</div>
+    <div class="brand">Akshara <small>Kannada Glyph Coach</small></div>
+    <div class="spacer"></div>
+    <div class="streak" id="streak" title="Daily streak">
+      <span class="flame">🔥</span><b id="streakCount">0</b>
+      <span class="xp" id="xpToday">0 XP</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="learn" class="active">Learn</button>
+    <button data-tab="speak">Speak</button>
+    <button data-tab="cards">Cards <span class="badge" id="dueBadge" hidden>0</span></button>
+    <button data-tab="alphabet">ಅ–ಳ</button>
+    <button data-tab="settings" title="Settings" aria-label="Settings">⚙</button>
+    <i class="ink" id="ink"></i>
+  </nav>
+
+  <main>
+    <!-- LEARN -->
+    <section data-view="learn" class="view active">
+      <div id="welcome" class="glass welcome rise" hidden>
+        <div class="label">Welcome</div>
+        <h2>Read Kannada, one glyph at a time.</h2>
+        <ol>
+          <li><b>Select</b> Kannada text on any page and tap the <span class="kn pill-demo">ಅ</span> bubble.</li>
+          <li><b>See</b> each akshara split into consonant, vowel sign and ottakshara.</li>
+          <li><b>Save</b> it as a card and review it daily to keep your streak.</li>
+        </ol>
+        <button class="btn small" id="welcomeTry">Try ನಮಸ್ಕಾರ</button>
+      </div>
+
+      <div class="glass card">
+        <textarea id="learnInput" class="kn" rows="2" placeholder="Paste or select Kannada text… e.g. ಬೆಂಗಳೂರು"></textarea>
+        <div class="row">
+          <button class="btn" id="breakBtn">Break it down</button>
+          <div class="examples" id="examples"></div>
+        </div>
+      </div>
+
+      <div id="learnResult"></div>
+    </section>
+
+    <!-- SPEAK -->
+    <section data-view="speak" class="view">
+      <div class="glass card">
+        <div class="label">English → spoken Kannada</div>
+        <input type="text" id="speakInput" placeholder="e.g. How much is the auto fare to MG Road?" />
+        <div class="row">
+          <div class="seg" id="tone">
+            <button data-tone="casual" class="on">Everyday</button>
+            <button data-tone="polite">Polite</button>
+          </div>
+          <div class="spacer"></div>
+          <button class="btn" id="speakBtn">Say it in <span class="kn">ಕನ್ನಡ</span></button>
+        </div>
+      </div>
+      <div id="speakResult"></div>
+
+      <div class="section-head">
+        <div class="label">Starter phrasebook</div>
+        <span class="dim">works offline</span>
+      </div>
+      <div id="phrasebook"></div>
+    </section>
+
+    <!-- CARDS -->
+    <section data-view="cards" class="view">
+      <div class="stats" id="stats"></div>
+      <div class="row gap">
+        <button class="btn" id="reviewBtn">Review due cards</button>
+        <button class="btn ghost" id="drillBtn">Alphabet drill</button>
+      </div>
+      <div id="quiz"></div>
+      <div class="section-head">
+        <div class="label">Your deck</div>
+        <span class="dim" id="deckCount"></span>
+      </div>
+      <div id="deck"></div>
+    </section>
+
+    <!-- ALPHABET -->
+    <section data-view="alphabet" class="view">
+      <div id="alphabet"></div>
+      <div id="letterDetail"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-view="settings" class="view">
+      <div class="glass card">
+        <div class="label">Gemini API key</div>
+        <p class="muted small">Needed only for <b>Explain</b> and <b>Speak</b>. Glyph breakdowns, the alphabet and flashcards work offline. Get a free key at
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</p>
+        <div class="keyrow">
+          <input type="password" id="apiKey" placeholder="Paste your key" autocomplete="off" spellcheck="false" />
+          <button class="btn ghost small" id="showKey">Show</button>
+        </div>
+        <div class="label" style="margin-top:14px">Model</div>
+        <select id="model">
+          <option value="gemini-3.6-flash">Gemini 3.6 Flash — balanced (default)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash — smartest</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — fastest, most free quota</option>
+        </select>
+        <div class="row">
+          <button class="btn" id="saveKey">Save</button>
+          <button class="btn ghost" id="testKey">Test key</button>
+          <span id="keyStatus" class="muted small"></span>
+        </div>
+      </div>
+
+      <div class="glass card">
+        <div class="setting">
+          <div><b>Guess first</b><div class="muted small">When you select a word, try reading it yourself before Akshara reveals it.</div></div>
+          <label class="toggle"><input type="checkbox" id="guessFirst" /><span></span></label>
+        </div>
+        <div class="setting">
+          <div><b>Reading glasses</b><div class="muted small">Hints above Kannada words on every page — they fade as you master each glyph.</div></div>
+          <label class="toggle"><input type="checkbox" id="overlay" /><span></span></label>
+        </div>
+        <div class="setting">
+          <div><b>“Say in Kannada” bubble</b><div class="muted small">Offer a Kannada version when you select English text.</div></div>
+          <label class="toggle"><input type="checkbox" id="englishBubble" /><span></span></label>
+        </div>
+      </div>
+
+      <div class="glass card">
+        <div class="label">Your data</div>
+        <p class="muted small">Cards, streak and key stay on this computer (chrome.storage.local). Text is sent to Google only when you press Explain or Say.</p>
+        <div class="row">
+          <button class="btn ghost small" id="exportBtn">Export cards (JSON)</button>
+          <button class="btn ghost small danger" id="resetBtn">Reset everything</button>
+        </div>
+      </div>
+      <p class="dim small center">Akshara v1.0 · Built for EAG V4 · Marathi, Hindi &amp; Telugu next</p>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../lib/kannada.js"></script>
+  <script src="../lib/store.js"></script>
+  <script src="../lib/phrases.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
