@@ -296,7 +296,7 @@
     $('#stats').innerHTML = `
       <div class="glass stat hot"><b>${due.length}</b><span>Due</span></div>
       <div class="glass stat"><b>${list.length}</b><span>Saved</span></div>
-      <div class="glass stat"><b>${mastered}</b><span>Mastered</span></div>
+      <div class="glass stat" title="Cards at the top level after several successful reviews"><b>${mastered}</b><span>Cards mastered</span></div>
       <div class="glass stat"><b>${st.best}</b><span>Best 🔥</span></div>`;
     $('#reviewBtn').disabled = due.length === 0;
     $('#reviewBtn').textContent = due.length ? `Review ${due.length} due card${due.length === 1 ? '' : 's'}` : 'Nothing due — nice!';
@@ -317,6 +317,8 @@
     if (l) { $('#learnInput').value = l.dataset.learn; showTab('learn'); learn(l.dataset.learn); }
   });
 
+  // The 22 most common consonants: used for drill forms and answer options, so choices look realistic.
+  const COMMON_CONS = K.CURRICULUM.filter((g) => K.CONSONANTS[g]).slice(0, 22);
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   let quiz = null;
@@ -328,13 +330,12 @@
       items = shuffle(await S.dueCards()).slice(0, 15).map((c) => ({ id: c.id, front: c.front, easy: c.easy || K.transliterate(c.front), meaning: c.meaning }));
     } else {
       // Mix plain letters with random kagunita forms so the drill isn't too easy.
-      const consonants = K.ALPHABET.vargeeya.flat().concat(K.ALPHABET.avargeeya);
-      const forms = shuffle(consonants).slice(0, 4).map((c) => shuffle(K.kagunita(c).slice(1, 13))[0]).map((f) => ({ front: f.form, easy: f.easy }));
+      const forms = shuffle(COMMON_CONS).slice(0, 4).map((c) => shuffle(K.kagunita(c).slice(1, 13))[0]).map((f) => ({ front: f.form, easy: f.easy }));
       items = shuffle(shuffle(starter).slice(0, 6).concat(forms));
     }
     if (!items.length) return;
     const pool = [...new Set(deck.map((c) => c.easy || K.transliterate(c.front)).concat(starter.map((s) => s.easy)).concat(
-      K.ALPHABET.vargeeya.flat().flatMap((c) => K.kagunita(c).map((f) => f.easy)),
+      COMMON_CONS.flatMap((c) => K.kagunita(c).slice(0, 13).map((f) => f.easy)),
     ))];
     quiz = { kind, items, i: 0, right: 0, pool };
     renderQuestion();
@@ -422,7 +423,7 @@
     const deck = await S.cards();
     const pool = [...new Set(deck.map((c) => c.easy || K.transliterate(c.front))
       .concat(K.starterDeck().map((x) => x.easy))
-      .concat(K.ALPHABET.vargeeya.flat().flatMap((c) => K.kagunita(c).map((f) => f.easy)))
+      .concat(COMMON_CONS.flatMap((c) => K.kagunita(c).slice(0, 13).map((f) => f.easy)))
       .concat(window.PHRASES.map((p) => K.transliterate(p.kn))))];
     quiz = { kind: 'daily', items, i: 0, right: 0, asked: 0, pool, start: Date.now() };
     clearInterval(timer);
