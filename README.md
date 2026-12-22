@@ -1,5 +1,7 @@
 # Akshara — Kannada Glyph Coach (Chrome extension)
 
+![Akshara: guess-first, fading reading glasses and the glyph mastery map](docs/preview.png)
+
 > **Google Lens reads it for you. Akshara teaches you to read it.**
 
 Translators and transliterators do the reading *for* you, so you depend on them forever.
