@@ -376,6 +376,20 @@
     $('#dailyBtn').onclick = () => startDaily();
   }
 
+  // Only count time you're actually practising: gaps over 2 minutes (panel left open) don't count.
+  const IDLE_MS = 2 * 60 * 1000;
+  // Practice time grows each tick while your last click was under 2 minutes ago.
+  function tickTimer() {
+    const now = Date.now();
+    if (now - quiz.last < IDLE_MS) quiz.active += now - quiz.tick;
+    quiz.tick = now;
+  }
+  function touchTimer() {
+    if (!quiz || quiz.kind !== 'daily') return;
+    tickTimer();
+    quiz.last = Date.now();
+  }
+
   let timer = null;
   async function startDaily() {
     showTab('cards');
@@ -425,12 +439,14 @@
       .concat(K.starterDeck().map((x) => x.easy))
       .concat(COMMON_CONS.flatMap((c) => K.kagunita(c).slice(0, 13).map((f) => f.easy)))
       .concat(window.PHRASES.map((p) => K.transliterate(p.kn))))];
-    quiz = { kind: 'daily', items, i: 0, right: 0, asked: 0, pool, start: Date.now() };
+    quiz = { kind: 'daily', items, i: 0, right: 0, asked: 0, pool, start: Date.now(), active: 0, last: Date.now(), tick: Date.now() };
     clearInterval(timer);
     timer = setInterval(() => {
       const t = $('#timer');
       if (!t || !quiz || quiz.kind !== 'daily') { clearInterval(timer); return; }
-      const left = 5 * 60 * 1000 - (Date.now() - quiz.start);
+      tickTimer();
+      if (Date.now() - quiz.last >= IDLE_MS) { t.textContent = '⏸ paused'; t.classList.remove('over'); return; }
+      const left = 5 * 60 * 1000 - quiz.active;
       t.textContent = left > 0 ? `${fmt(left)} left` : `+${fmt(-left)} bonus`;
       t.classList.toggle('over', left <= 0);
     }, 500);
@@ -479,6 +495,7 @@
   }
 
   $('#quiz').addEventListener('click', async (e) => {
+    touchTimer();
     const o = e.target.closest('.opt');
     if (o && !o.disabled) {
       const q = quiz.items[quiz.i];
@@ -507,7 +524,7 @@
         const st = await S.streak();
         const set = await S.settings();
         $('#quiz').innerHTML = `<div class="glass quiz rise">
-          <div class="label">Today's 5 minutes · done in ${fmt(Date.now() - quiz.start)}</div>
+          <div class="label">Today's 5 minutes · done in ${fmt(quiz.active)}</div>
           <div class="done-big grad-text">🔥 ${st.count}</div>
           <div class="muted">${quiz.right} of ${asked} right · ${p.mastered}/${p.total} glyphs mastered</div>
           <p class="muted small" style="margin:10px 0 0">${esc(await etaText())}</p>
